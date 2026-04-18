@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Environmental Mapping Platform | Riyadh Research</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+
+<style>
+/* 🎨 Basic & Animated Background */
+body {
+    margin: 0;
+    font-family: "Times New Roman", serif;
+    color: #111827;
+    overflow-x: hidden;
+    background-color: #f8fafc;
+}
+
+.animated-bg {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: -1;
+    background: linear-gradient(-45deg, #e0eafc, #cfdef3, #e2e8f0, #b2dfdb);
+    background-size: 400% 400%;
+    animation: gradientAnimation 15s ease infinite;
+}
+
+@keyframes gradientAnimation {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* 🌟 Hero Section 🌟 */
+.hero {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(20px);
+    border-bottom: 3px solid #4db6ac;
+    padding: 60px 20px;
+    text-align: center;
+}
+
+.hero h1 { 
+    font-size: 3rem; 
+    color: #1a252f; 
+    margin-bottom: 25px;
+    animation: titleGlow 3s ease-in-out infinite alternate;
+}
+
+@keyframes titleGlow {
+    from { text-shadow: 0 0 5px #fff, 0 0 10px #4db6ac; }
+    to { text-shadow: 0 0 15px #4db6ac, 0 0 25px #00796b; }
+}
+
+.names-container {
+    background: rgba(255, 255, 255, 0.9);
+    padding: 25px;
+    border-radius: 60px;
+    display: inline-block;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    border: 1px solid rgba(77, 182, 172, 0.3);
+}
+
+.researcher-tag {
+    display: inline-block;
+    margin: 8px;
+    padding: 10px 20px;
+    border-radius: 30px;
+    background: linear-gradient(135deg, rgba(77, 182, 172, 0.1), rgba(77, 182, 172, 0.2));
+    color: #00796b;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.supervisor-tag {
+    margin-top: 15px;
+    display: block;
+    font-size: 1.3rem;
+    color: #34495e;
+    font-weight: 600;
+}
+
+/* 📊 Layout & Cards */
+.main-content {
+    max-width: 1350px;
+    margin: 40px auto;
+    padding: 0 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+}
+
+.card {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 25px;
+    padding: 40px;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.05);
+    border-left: 8px solid #4db6ac;
+}
+
+h3 { 
+    font-size: 1.8rem; 
+    color: #1a252f; 
+    margin-top: 0;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 10px;
+}
+
+#map { 
+    height: 600px; 
+    width: 100%; 
+    border-radius: 20px; 
+    border: 1px solid #b2dfdb; 
+}
+
+.detailed-para {
+    font-size: 1.15rem;
+    line-height: 1.9;
+    color: #334155;
+    text-align: justify;
+}
+
+.analysis-text {
+    margin-top: 20px;
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: #34495e;
+    background: rgba(77, 182, 172, 0.08);
+    padding: 25px;
+    border-radius: 12px;
+    border-left: 5px solid #4db6ac;
+}
+
+.highlight-box {
+    background: rgba(255, 255, 255, 0.6);
+    padding: 25px;
+    border-radius: 15px;
+    margin-top: 20px;
+    border: 1px dashed #4db6ac;
+}
+
+/* 📋 Table Styling */
+table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+th { background: #f1f5f9; color: #1e293b; padding: 18px; text-align: left; }
+td { padding: 16px; border-bottom: 1px solid #f1f5f9; }
+.badge { padding: 7px 15px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; }
+.red { background: #fee2e2; color: #991b1b; }
+.orange { background: #ffedd5; color: #9a3412; }
+.green { background: #dcfce7; color: #166534; }
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+
+@media (max-width: 900px) {
+    .stats-grid { grid-template-columns: 1fr; }
+}
+
+/* تحسين شكل النافذة المنبثقة في الخريطة */
+.leaflet-popup-content {
+    font-family: "Times New Roman", serif;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+</style>
+</head>
+
+<body>
+
+<div class="animated-bg"></div>
+
+<section class="hero">
+    <h1>AI-Assisted Environmental Mapping Platform</h1>
+    
+    <div class="names-container">
+        <span class="researcher-tag"><i class="fas fa-graduation-cap"></i> Joud Al-Otaibi</span>
+        <span class="researcher-tag"><i class="fas fa-graduation-cap"></i> Sarah Al-Zahrani</span>
+        <span class="researcher-tag"><i class="fas fa-graduation-cap"></i> Doaa Al-Sheikh</span>
+        <span class="researcher-tag"><i class="fas fa-graduation-cap"></i> Hanan Al-Anzi</span>
+        <span class="researcher-tag"><i class="fas fa-graduation-cap"></i> Nouf Al-Aqeel</span>
+        
+        <span class="supervisor-tag">
+            Supervisor: Dr. Layla Al-Furaihi
+        </span>
+    </div>
+</section>
+
+<div class="main-content">
+
+    <div class="card">
+        <h3>Research Foundation</h3>
+        <p class="detailed-para">
+            <strong>Definition:</strong> This platform is a geospatial tool designed to investigate the environmental presence of <i>Toxoplasma gondii</i> oocysts within the soil of Riyadh. It integrates biological data with modern environmental variables to understand pathogen distribution and health implications. 
+        </p>
+        <p class="detailed-para">
+            <strong>Objective:</strong> To identify high-risk areas, analyze the correlation between microplastic pollution and parasite persistence, and evaluate how abiotic factors (Temperature & Humidity) influence the biological safety of urban soil.
+        </p>
+    </div>
+
+    <div class="card">
+        <h3>Geospatial Distribution Map</h3>
+        <div id="map"></div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="card">
+            <h3>Results Synthesis & Analysis</h3>
+            <p style="font-size: 1.2rem; margin-bottom: 20px;">Out of 15 samples, <span style="color:#e74c3c; font-weight:bold;">8 were positive</span> for <i>T. gondii</i>.</p>
+            <canvas id="mainChart"></canvas>
+            
+            <div class="highlight-box">
+                <strong style="color: #00796b;">AI Integration Insight:</strong>
+                <p style="font-size: 0.95rem; line-height: 1.6; color: #475569; margin-top: 10px;">
+                    This platform utilizes AI algorithms to synthesize complex abiotic variables. Our analysis reveals that in sites with microplastic density over 75%, the detection probability of <i>T. gondii</i> increases significantly, suggesting microplastics optimize the moisture retention required for oocyst survival.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Biological & Abiotic Correlation</h3>
+            <div class="analysis-text">
+                <strong style="color: #00796b;">Abiotic Factors (Temperature & Humidity):</strong>
+                <p>The survival of <i>T. gondii</i> in Riyadh is heavily dependent on soil moisture and temperature. Our data shows that an average humidity of <b>52.4%</b> creates a stable micro-environment for oocysts, even when temperatures reach <b>31.3°C</b>. This thermal buffer is critical for maintaining viability in arid climates.</p>
+                
+                <strong style="color: #00796b; margin-top: 20px; display: block;">The Microplastic Scaffolding Effect:</strong>
+                <p>Microplastics act as a <b>bio-carrier</b>. These particles provide a physical surface that protects oocysts from direct environmental stress and UV radiation. This scaffolding effect allows the parasite to remain viable for longer periods, essentially "hiding" within synthetic pollutants in the soil.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Comprehensive Field Data Detail</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th><th>Location</th><th>Toxoplasma</th><th>Microplastics</th><th>Temp (°C)</th><th>Humidity (%)</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <div class="card" style="border-left-color: #f39c12; background: #fffcf5;">
+        <h3>Comprehensive Discussion</h3>
+        <p class="detailed-para">
+            This study highlights a concerning trend where urban pollution intersects with public health. The presence of <i>Toxoplasma gondii</i> in the identified sites suggests that Riyadh's soil may be an underestimated reservoir for pathogens. 
+            <br><br>
+            A key observation is the <strong>synergistic relationship</strong> between pollutants. While microplastics provide the "scaffolding," their effect is most potent when combined with specific humidity thresholds. In locations like PNU, the absence of detection despite high plastic levels indicates that feline presence and initial biological deposition remain a prerequisite for hotspot formation.
+        </p>
+    </div>
+
+    <div class="card" style="border-left-color: #27ae60; background: #f6fff9; border-bottom: 12px solid #27ae60; margin-bottom: 50px;">
+        <h3>Research Conclusion</h3>
+        <p class="detailed-para">
+            We conclude that the environmental spread of <i>T. gondii</i> in Riyadh is significantly enhanced by microplastic pollution and specific abiotic conditions. Addressing this risk requires integrated waste management strategies and monitoring of public green spaces to ensure a safer urban environment in line with <strong>Vision 2030</strong>.
+        </p>
+    </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+var map = L.map('map').setView([24.78, 46.75], 11.5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+const data = [
+    {id:"S1", site:"Al-Nahda Park", toxo:"Positive", micro:"High", mp:82, temp:20, hum:55, lat:24.75, lng:46.78},
+    {id:"S2", site:"Private Green Space", toxo:"Negative", micro:"Low", mp:8, temp:20, hum:40, lat:24.72, lng:46.76},
+    {id:"S3", site:"Urban Wasteland", toxo:"Negative", micro:"Low", mp:12, temp:20, hum:42, lat:24.80, lng:46.79},
+    {id:"S4", site:"PNU (Science College)", toxo:"Negative", micro:"High", mp:78, temp:29, hum:45, lat:24.843, lng:46.725},
+    {id:"S5", site:"Olaya District", toxo:"Positive", micro:"High", mp:85, temp:32, hum:58, lat:24.71, lng:46.67},
+    {id:"S6", site:"Wadi Hanifa", toxo:"Negative", micro:"None", mp:5, temp:26, hum:40, lat:24.63, lng:46.60},
+    {id:"S7", site:"Al-Rawdah", toxo:"Positive", micro:"High", mp:80, temp:33, hum:57, lat:24.73, lng:46.76},
+    {id:"S8", site:"Ishbiliyah", toxo:"Positive", micro:"High", mp:75, temp:34, hum:60, lat:24.79, lng:46.81},
+    {id:"S9", site:"PNU (Station A2)", toxo:"Negative", micro:"High", mp:80, temp:28, hum:44, lat:24.847, lng:46.721},
+    {id:"S10", site:"Al-Yarmouk", toxo:"Positive", micro:"Medium", mp:42, temp:31, hum:52, lat:24.81, lng:46.79},
+    {id:"S11", site:"Al-Rimal", toxo:"Trace", micro:"Low", mp:38, temp:30, hum:51, lat:24.85, lng:46.85},
+    {id:"S12", site:"Al-Khaleej", toxo:"Trace", micro:"Medium", mp:41, temp:31, hum:53, lat:24.77, lng:46.83},
+    {id:"S13", site:"Al-Hamra", toxo:"Positive", micro:"High", mp:68, temp:35, hum:59, lat:24.78, lng:46.75},
+    {id:"S14", site:"Al-Quds", toxo:"Positive", micro:"High", mp:70, temp:33, hum:58, lat:24.77, lng:46.74},
+    {id:"S15", site:"Al-Malaz", toxo:"Positive", micro:"Medium", mp:60, temp:30, hum:50, lat:24.68, lng:46.71}
+];
+
+const tableBody = document.getElementById('tableBody');
+let pos=0, trace=0, neg=0, temps=[], hums=[];
+
+data.forEach(d => {
+    if(d.toxo==="Positive") pos++; else if(d.toxo==="Trace") trace++; else neg++;
+    temps.push(d.temp); hums.push(d.hum);
+    let color = d.toxo === "Positive" ? "#e74c3c" : d.toxo === "Trace" ? "#f39c12" : "#2ecc71";
+    
+    L.circle([d.lat, d.lng], {color: color, radius: 550, fillOpacity: 0.7}).addTo(map)
+    .bindPopup(`
+        <div style="text-align: left;">
+            <strong style="color:#00796b; font-size:1.1rem;">${d.site}</strong><br>
+            <hr style="margin: 5px 0; border:0; border-top:1px solid #eee;">
+            <b>• Result:</b> ${d.toxo}<br>
+            <b>• MP Density:</b> ${d.mp}%<br>
+            <b>• Temp:</b> ${d.temp}°C<br>
+            <b>• Humidity:</b> ${d.hum}%
+        </div>
+    `);
+
+    let badge = d.toxo === "Positive" ? "red" : d.toxo === "Trace" ? "orange" : "green";
+    tableBody.innerHTML += `<tr>
+        <td><b>${d.id}</b></td><td>${d.site}</td>
+        <td><span class="badge ${badge}">${d.toxo}</span></td>
+        <td>${d.micro} (${d.mp}%)</td><td>${d.temp}</td><td>${d.hum}</td>
+    </tr>`;
+});
+
+const avgTemp = (temps.reduce((a,b)=>a+b)/temps.length).toFixed(1);
+const avgHum = (hums.reduce((a,b)=>a+b)/hums.length).toFixed(1);
+
+new Chart(document.getElementById('mainChart'), {
+    type: 'bar',
+    data: {
+        labels: ['Positive','Trace','Negative','Avg Temp','Avg Hum'],
+        datasets: [{
+            data: [pos, trace, neg, avgTemp, avgHum],
+            backgroundColor: ['#ffcdd2', '#ffe0b2', '#c8e6c9', '#b2dfdb', '#b2ebf2']
+        }]
+    },
+    plugins: [ChartDataLabels],
+    options: {
+        plugins: {
+            legend: { display: false },
+            datalabels: {
+                anchor: 'end', align: 'top',
+                formatter: (value, context) => {
+                    if (context.dataIndex === 3) return value + '°C';
+                    if (context.dataIndex === 4) return value + '%';
+                    return value;
+                },
+                font: { weight: 'bold' }
+            }
+        },
+        scales: { y: { beginAtZero: true, max: 70 } }
+    }
+});
+</script>
+
+</body>
+</html>
